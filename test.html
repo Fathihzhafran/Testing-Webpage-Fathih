@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Rover tilt test</title>
+<meta name="theme-color" content="#252525">
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#252525;--card:#2e2e2e;--line:#3e3e3e;--fg:#f6f5f1;--mute:#a6a6a6;--acc:#f97316;--ok:#8fd694;--bad:#ff9d7a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px 16px calc(24px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+h1{font-size:24px;letter-spacing:-.02em;margin:6px 0 2px}
+.sub{color:var(--mute);font-size:14px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.card h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:600;margin-bottom:12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--bg);margin-bottom:12px}
+.seg button{flex:1;padding:9px 6px;border-radius:999px;font-size:14px;color:var(--mute)}
+.seg button.on{background:var(--acc);color:#1f1f1f;font-weight:600}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border-radius:14px;background:var(--bg);border:1px solid var(--line);font-weight:600;font-size:15px}
+.btn:active{border-color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1f1f1f}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+input[type=text]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;color:var(--fg);-webkit-user-select:text;user-select:text}
+input[type=range]{width:100%;accent-color:var(--acc)}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 6px}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:12px}
+.pill i{width:9px;height:9px;border-radius:50%;background:#777}
+.pill.ok i{background:var(--ok)} .pill.bad i{background:var(--bad)}
+.warn{background:rgba(255,157,122,.1);border:1px solid rgba(255,157,122,.4);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--bad);margin-bottom:12px}
+.hide{display:none!important}
+
+/* live pad */
+.live{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}
+.pad{position:relative;aspect-ratio:1;border-radius:50%;border:1px solid var(--line);background:radial-gradient(circle,#333,#2a2a2a);overflow:hidden}
+.pad::before,.pad::after{content:"";position:absolute;background:var(--line)}
+.pad::before{left:50%;top:6%;bottom:6%;width:1px}.pad::after{top:50%;left:6%;right:6%;height:1px}
+.dead{position:absolute;left:50%;top:50%;border:1px dashed #666;border-radius:50%;transform:translate(-50%,-50%)}
+.dot{position:absolute;left:50%;top:50%;width:18%;height:18%;border-radius:50%;background:var(--acc);transform:translate(-50%,-50%);box-shadow:0 0 18px rgba(249,115,22,.6);transition:background .1s}
+.dir{display:flex;flex-direction:column;gap:6px}
+.sw{height:64px;border-radius:14px;border:1px solid var(--line);background:var(--fg);display:grid;place-items:center;font-weight:700;font-size:20px;color:#1f1f1f;transition:background .08s}
+.ang{font:13px ui-monospace,Menlo,monospace;color:var(--mute)}
+
+.pad4{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,64px);gap:8px}
+.pad4 button{border-radius:14px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:15px}
+.pad4 button.hold{border-color:var(--acc);background:#3a2a1c}
+.pad4 .F{grid-area:1/2}.pad4 .L{grid-area:2/1}.pad4 .S{grid-area:2/2;background:#4a2222;border-color:#7a3a3a}.pad4 .R{grid-area:2/3}.pad4 .B{grid-area:3/2}
+.log{font:12.5px/1.6 ui-monospace,Menlo,monospace;color:var(--mute);min-height:6.4em;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
+.stat{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:8px}
+</style>
+</head>
+<body>
+<h1>Rover tilt test</h1>
+<p class="sub">Tilt your phone and watch the ESP32-S3 LED change colour.</p>
+
+<div id="secWarn" class="warn hide">This page is not on HTTPS, so the phone will block its motion sensors. Open it from an https:// link.</div>
+
+<div class="card">
+  <h2>1 · Connection</h2>
+  <div class="seg" id="mode">
+    <button data-m="none" class="on">No rover</button>
+    <button data-m="ble">Bluetooth</button>
+    <button data-m="wifi">Wi-Fi</button>
+  </div>
+  <div id="wifiBox" class="hide">
+    <label for="topic">Room name (must be the same in the ESP32 sketch)</label>
+    <input id="topic" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+  </div>
+  <p class="sub" id="modeHelp" style="margin:0 0 12px"></p>
+  <button class="btn pri" id="connect">Connect</button>
+  <div class="pill" id="status"><i></i><span>Not connected</span></div>
+</div>
+
+<div class="card">
+  <h2>2 · Sensors</h2>
+  <button class="btn pri" id="startS">Start motion sensors</button>
+  <div class="row" style="margin-top:10px"><button class="btn" id="cal" disabled>Calibrate</button><button class="btn" id="stop2" style="border-color:#7a3a3a">STOP</button></div>
+  <label for="thr">Dead zone: <b id="thrV">15</b>°</label>
+  <input id="thr" type="range" min="5" max="35" value="15">
+  <p class="sub" style="margin:10px 0 0">Hold the phone like a game controller (portrait), tap <b>Calibrate</b>, then tilt: top edge down = forward, top edge up = back, left or right edge down = left or right.</p>
+</div>
+
+<div class="card">
+  <h2>Live</h2>
+  <div class="live">
+    <div class="pad" id="pad"><div class="dead" id="dead"></div><div class="dot" id="dot"></div></div>
+    <div class="dir"><div class="sw" id="sw">STOP</div><div class="ang" id="ang">β 0°  γ 0°</div><div class="ang" id="rate">sent 0/s</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Buttons (hold to send)</h2>
+  <div class="pad4" id="pad4">
+    <button class="F" data-c="F">▲</button><button class="L" data-c="L">◀</button><button class="S" data-c="S">STOP</button><button class="R" data-c="R">▶</button><button class="B" data-c="B">▼</button>
+  </div>
+  <p class="sub" style="margin:10px 0 0">Colours on the rover: forward = red, back = blue, left = green, right = yellow, stop = dim white. Purple = connected but no commands arriving (the failsafe). Orange blink = connecting.</p>
+</div>
+
+<div class="card"><h2>Log</h2><div class="log" id="log"></div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const DIRS={F:{n:'FORWARD',c:'#ff3b30',t:'#fff'},B:{n:'BACK',c:'#2f6bff',t:'#fff'},L:{n:'LEFT',c:'#2ecc71',t:'#102'},R:{n:'RIGHT',c:'#ffd60a',t:'#222'},S:{n:'STOP',c:'#f6f5f1',t:'#1f1f1f'}};
+const BLE_SERVICE='7a1c0001-5e4b-4b1e-9c3a-0f1d2e3a4b5c', BLE_CHAR='7a1c0002-5e4b-4b1e-9c3a-0f1d2e3a4b5c';
+const BROKER='wss://broker.emqx.io:8084/mqtt';
+const MQTT_SRC=['https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js','https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'];
+const SEND_MS=100;                      // heartbeat: one command every 100 ms, even when nothing changes
+
+let mode='none', tx=null, sensorsOn=false, base={b:0,g:0}, last={b:0,g:0}, thr=15, override=null, hidden=false, sentThisSec=0, cleanup=null;
+const enc=new TextEncoder();
+function log(m){const el=$('#log');const t=new Date().toLocaleTimeString([], {hour12:false});el.textContent=(`${t}  ${m}\n`+el.textContent).split('\n').slice(0,8).join('\n');}
+function setStatus(txt,cls){const p=$('#status');p.className='pill '+(cls||'');p.querySelector('span').textContent=txt;}
+
+if(!window.isSecureContext)$('#secWarn').classList.remove('hide');
+
+/* room name for Wi-Fi mode: remembered on this phone */
+let room='rover-test-4821';
+try{room=localStorage.getItem('room')||room;}catch(e){}
+$('#topic').value=room;
+$('#topic').addEventListener('input',e=>{room=e.target.value.trim();try{localStorage.setItem('room',room);}catch(_){}});
+
+/* ---------- connection mode ---------- */
+const HELP={
+  none:'Test the phone sensors only. Nothing is sent to a rover.',
+  ble:'Direct Bluetooth to the ESP32 (sketch: rover_test_ble). Works on Android Chrome. Not on iPhone.',
+  wifi:'Through the internet (MQTT). The ESP32 and this phone both need internet. Works on Android and iPhone. Sketch: rover_test_wifi.'};
+function setMode(m){
+  disconnect();mode=m;
+  document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  $('#wifiBox').classList.toggle('hide',m!=='wifi');
+  $('#modeHelp').textContent=HELP[m];
+  $('#connect').textContent=m==='none'?'Use without a rover':'Connect';
+  setStatus(m==='none'?'Test mode (nothing is sent)':'Not connected','');
+  if(m==='none')tx={send:()=>{}};
+}
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+
+function disconnect(){try{cleanup&&cleanup();}catch(e){}cleanup=null;tx=null;}
+function dropped(why){tx=null;setStatus(why||'Disconnected','bad');log(why||'Disconnected');}
+
+$('#connect').onclick=async()=>{
+  disconnect();
+  try{
+    if(mode==='none'){tx={send:()=>{}};setStatus('Test mode (nothing is sent)','ok');return;}
+    setStatus('Connecting…','');
+    if(mode==='ble')await connectBLE(); else await connectWifi();
+  }catch(e){dropped('Could not connect: '+(e&&e.message?e.message:e));}
+};
+
+async function connectBLE(){
+  if(!navigator.bluetooth)throw new Error('Web Bluetooth is not available here (use Chrome on Android, over HTTPS)');
+  const dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'RoverTest'}],optionalServices:[BLE_SERVICE]});
+  const srv=await dev.gatt.connect();
+  const svc=await srv.getPrimaryService(BLE_SERVICE);
+  const ch=await svc.getCharacteristic(BLE_CHAR);
+  let busy=false;
+  tx={send:c=>{if(busy)return;busy=true;ch.writeValueWithoutResponse(enc.encode(c)).catch(()=>{}).finally(()=>{busy=false;});}};
+  dev.addEventListener('gattserverdisconnected',()=>dropped('Bluetooth disconnected'));
+  cleanup=()=>{try{dev.gatt.disconnect();}catch(e){}};
+  setStatus('Connected: '+(dev.name||'rover'),'ok');log('Bluetooth connected');
+}
+
+function loadScript(srcs){
+  return new Promise((res,rej)=>{
+    if(window.mqtt)return res();
+    let i=0;const next=()=>{if(i>=srcs.length)return rej(new Error('could not load the MQTT library (no internet?)'));
+      const s=document.createElement('script');s.src=srcs[i++];s.onload=()=>res();s.onerror=()=>{s.remove();next();};document.head.appendChild(s);};next();});
+}
+async function connectWifi(){
+  if(!room||room.length<6)throw new Error('use a room name of at least 6 characters');
+  await loadScript(MQTT_SRC);
+  const topic=`rovertest/${room}/cmd`;
+  const cl=mqtt.connect(BROKER,{reconnectPeriod:2000,connectTimeout:8000,clean:true});
+  cl.on('connect',()=>{tx={send:c=>cl.publish(topic,c,{qos:0})};setStatus('Connected via Wi-Fi (room: '+room+')','ok');log('MQTT connected');});
+  cl.on('reconnect',()=>{tx=null;setStatus('Reconnecting…','bad');});
+  cl.on('close',()=>{tx=null;});
+  cl.on('error',e=>log('MQTT error: '+(e.message||e)));
+  cleanup=()=>{try{cl.end(true);}catch(e){}};
+}
+
+/* ---------- sensors ---------- */
+let gotData=false;
+function onOri(e){
+  if(e.beta==null||e.gamma==null)return;
+  if(!gotData){gotData=true;base={b:e.beta,g:e.gamma};$('#cal').disabled=false;log('Sensors running (auto-calibrated)');}
+  last={b:e.beta,g:e.gamma};
+}
+$('#startS').onclick=async()=>{
+  try{
+    if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+      const r=await DeviceOrientationEvent.requestPermission();
+      if(r!=='granted'){log('Motion permission was denied. On iPhone: Settings > Safari > Motion & Orientation Access.');return;}
+    }
+    if(!sensorsOn){addEventListener('deviceorientation',onOri);sensorsOn=true;}
+    $('#startS').textContent='Sensors on';
+    try{if(navigator.wakeLock)await navigator.wakeLock.request('screen');}catch(e){}     // keep the screen awake
+    setTimeout(()=>{if(!gotData)log('No sensor data yet. Needs HTTPS and a phone with a gyroscope.');},1500);
+  }catch(e){log('Sensor error: '+e.message);}
+};
+$('#cal').onclick=()=>{base={...last};log(`Calibrated at β ${last.b.toFixed(0)}° γ ${last.g.toFixed(0)}°`);};
+$('#thr').oninput=e=>{thr=+e.target.value;$('#thrV').textContent=thr;drawDead();};
+$('#stop2').onclick=()=>{override='S';setTimeout(()=>override=null,1200);log('STOP pressed');};
+
+/* tilt -> command. top edge down (beta falls) = forward; right edge down (gamma rises) = right */
+function tiltCmd(){
+  if(!sensorsOn||!gotData)return 'S';
+  const dy=last.b-base.b, dx=last.g-base.g;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<thr)return 'S';
+  if(Math.abs(dy)>=Math.abs(dx))return dy<0?'F':'B';
+  return dx>0?'R':'L';
+}
+
+/* ---------- on-screen buttons (hold) ---------- */
+document.querySelectorAll('#pad4 button').forEach(b=>{
+  const on=e=>{e.preventDefault();override=b.dataset.c;b.classList.add('hold');};
+  const off=()=>{override=null;b.classList.remove('hold');};
+  b.addEventListener('pointerdown',on);
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off));
+});
+
+/* ---------- loop: draw + send heartbeat ---------- */
+function drawDead(){const r=Math.min(1,thr/45)*100;const d=$('#dead');d.style.width=d.style.height=r+'%';}
+let shown='';
+function frame(){
+  const dx=last.g-base.g, dy=last.b-base.b;
+  const nx=Math.max(-1,Math.min(1,dx/45)), ny=Math.max(-1,Math.min(1,dy/45));
+  $('#dot').style.left=(50+nx*38)+'%';$('#dot').style.top=(50+ny*38)+'%';
+  $('#ang').textContent=`β ${(dy>=0?'+':'')+dy.toFixed(0)}°   γ ${(dx>=0?'+':'')+dx.toFixed(0)}°`;
+  const c=override||tiltCmd();
+  if(c!==shown){shown=c;const d=DIRS[c];const sw=$('#sw');sw.style.background=d.c;sw.style.color=d.t;sw.textContent=d.n;}
+  requestAnimationFrame(frame);
+}
+setInterval(()=>{
+  if(hidden||!tx)return;
+  const c=override||tiltCmd();
+  try{tx.send(c);sentThisSec++;}catch(e){}
+},SEND_MS);
+setInterval(()=>{$('#rate').textContent=`sent ${sentThisSec}/s`;sentThisSec=0;},1000);
+
+/* if the page is hidden or the phone locks, tell the rover to stop, then stop talking.
+   The rover will also stop on its own when messages stop arriving (failsafe). */
+document.addEventListener('visibilitychange',()=>{
+  hidden=document.hidden;
+  if(hidden){try{tx&&tx.send('S');}catch(e){}}
+});
+
+setMode('none');drawDead();frame();
+log('Ready. Start the motion sensors to begin.');
+</script>
+</body>
+</html>
