@@ -243,6 +243,7 @@ function setStatus(){
 /* ---------- protocol ---------- */
 function onLine(l){
   l=l.trim(); if(!l)return;
+  if(!alive){alive=true;lastPong=performance.now();setStatus();}
   const p=l.split(" ");
   if(p[0]==="PONG"){alive=true;lastPong=performance.now();const t=+p[1];if(t)latency=Math.max(1,Math.round(performance.now()-t));setStatus();}
   else if(p[0]==="CFG"){const n=p.slice(1).map(Number);if(n.length===29&&n.every(Number.isFinite)){cfg=n;cfgKnown=true;dirty=false;renderCfg();}}
@@ -307,7 +308,8 @@ async function connectWifi(){
 }
 
 function up(){ connected=true; alive=false; latency=null; setStatus(); enableSensors();
-  send("INFO"); send("GET"); startLoops(); }
+  send("INFO"); send("GET"); startLoops();
+  setTimeout(()=>{ if(connected&&!alive)toast("Connected, but the rover is not answering. Press RESET on the rover and connect again."); },5000); }
 function dropped(msg){ if(!connected&&!link)return; connected=false;alive=false;link=null;setStatus();stopLoops();releasePad(); if(msg)toast(msg); }
 function disconnect(){ try{link&&link.close();}catch(e){} dropped("Disconnected"); }
 
