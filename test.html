@@ -1,255 +1,476 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Rover tilt test</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#252525">
-<meta name="robots" content="noindex">
+<title>Rover Controller</title>
 <style>
-:root{--bg:#252525;--card:#2e2e2e;--line:#3e3e3e;--fg:#f6f5f1;--mute:#a6a6a6;--acc:#f97316;--ok:#8fd694;--bad:#ff9d7a}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html{background:var(--bg)}
-body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px 16px calc(24px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;-webkit-user-select:none;user-select:none;touch-action:manipulation}
-h1{font-size:24px;letter-spacing:-.02em;margin:6px 0 2px}
-.sub{color:var(--mute);font-size:14px;margin-bottom:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
-.card h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:600;margin-bottom:12px}
-.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--bg);margin-bottom:12px}
-.seg button{flex:1;padding:9px 6px;border-radius:999px;font-size:14px;color:var(--mute)}
-.seg button.on{background:var(--acc);color:#1f1f1f;font-weight:600}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border-radius:14px;background:var(--bg);border:1px solid var(--line);font-weight:600;font-size:15px}
-.btn:active{border-color:var(--acc)}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#1f1f1f}
-.btn:disabled{opacity:.45}
-.row{display:flex;gap:10px}
-.row>*{flex:1}
-input[type=text]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;color:var(--fg);-webkit-user-select:text;user-select:text}
+:root{--bg:#252525;--card:#2e2e2e;--line:#3e3e3e;--fg:#f6f5f1;--mute:#a6a6a6;--acc:#f97316;--acc2:#6bb3cf;--ok:#7bd88f;--bad:#ef6a5a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;touch-action:manipulation}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer}
+button:active{background:#383838}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1b1b1b;font-weight:600}
+button.pri:active{background:#e0630f}
+button.on{border-color:var(--acc);color:var(--acc)}
+button:disabled{opacity:.4}
+input[type=text],input[type=password]{width:100%;font:inherit;color:var(--fg);background:#1f1f1f;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 input[type=range]{width:100%;accent-color:var(--acc)}
-label{display:block;font-size:13px;color:var(--mute);margin:10px 0 6px}
-.pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:12px}
-.pill i{width:9px;height:9px;border-radius:50%;background:#777}
-.pill.ok i{background:var(--ok)} .pill.bad i{background:var(--bad)}
-.warn{background:rgba(255,157,122,.1);border:1px solid rgba(255,157,122,.4);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--bad);margin-bottom:12px}
-.hide{display:none!important}
-
-/* live pad */
-.live{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}
-.pad{position:relative;aspect-ratio:1;border-radius:50%;border:1px solid var(--line);background:radial-gradient(circle,#333,#2a2a2a);overflow:hidden}
-.pad::before,.pad::after{content:"";position:absolute;background:var(--line)}
-.pad::before{left:50%;top:6%;bottom:6%;width:1px}.pad::after{top:50%;left:6%;right:6%;height:1px}
-.dead{position:absolute;left:50%;top:50%;border:1px dashed #666;border-radius:50%;transform:translate(-50%,-50%)}
-.dot{position:absolute;left:50%;top:50%;width:18%;height:18%;border-radius:50%;background:var(--acc);transform:translate(-50%,-50%);box-shadow:0 0 18px rgba(249,115,22,.6);transition:background .1s}
-.dir{display:flex;flex-direction:column;gap:6px}
-.sw{height:64px;border-radius:14px;border:1px solid var(--line);background:var(--fg);display:grid;place-items:center;font-weight:700;font-size:20px;color:#1f1f1f;transition:background .08s}
-.ang{font:13px ui-monospace,Menlo,monospace;color:var(--mute)}
-
-.pad4{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,64px);gap:8px}
-.pad4 button{border-radius:14px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:15px}
-.pad4 button.hold{border-color:var(--acc);background:#3a2a1c}
-.pad4 .F{grid-area:1/2}.pad4 .L{grid-area:2/1}.pad4 .S{grid-area:2/2;background:#4a2222;border-color:#7a3a3a}.pad4 .R{grid-area:2/3}.pad4 .B{grid-area:3/2}
-.log{font:12.5px/1.6 ui-monospace,Menlo,monospace;color:var(--mute);min-height:6.4em;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
-.stat{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:8px}
+.app{height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.top{display:flex;align-items:center;gap:10px;padding:12px 16px}
+.brand{font-weight:700;letter-spacing:.12em;font-size:13px}
+.brand b{color:var(--acc)}
+.sp{flex:1}
+.chip{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.dot{width:9px;height:9px;border-radius:50%;background:#666}
+.dot.ok{background:var(--ok)}.dot.wait{background:#e5b83b}.dot.bad{background:var(--bad)}
+.gear{width:40px;height:40px;padding:0;font-size:20px;line-height:1}
+.warn{margin:0 16px 8px;padding:10px 12px;border:1px solid #6a4a1f;background:#3a2c18;border-radius:10px;font-size:13px;color:#f3c98b}
+/* home */
+.home{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+.home h1{margin:0;font-size:28px;letter-spacing:-.01em}
+.home p{margin:0 0 6px;color:var(--mute);max-width:32ch}
+.home .btns{display:grid;gap:10px;width:min(320px,100%)}
+.home small{color:var(--mute);max-width:36ch}
+/* drive */
+.drive{flex:1;display:none;align-items:center;justify-content:center;gap:5vmin;padding:8px 16px 16px;min-height:0}
+.drive.show{display:flex}
+.side{display:flex;flex-direction:column;gap:6px;align-items:center;color:var(--mute);font-size:12px;letter-spacing:.08em}
+.bar{position:relative;width:8px;height:min(34vmin,220px);background:var(--card);border-radius:5px;border:1px solid var(--line);overflow:hidden}
+.bar i{position:absolute;left:0;right:0;background:var(--acc);height:0}
+.hbar{width:min(34vmin,220px);height:8px}
+.hbar i{top:0;bottom:0;height:auto;width:0}
+.padwrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+.pad{position:relative;width:min(68vmin,420px);height:min(68vmin,420px);border-radius:50%;border:1.5px solid var(--line);background:radial-gradient(circle at 50% 50%,#2b2b2b,#222);touch-action:none;user-select:none;-webkit-user-select:none}
+.pad::before,.pad::after{content:"";position:absolute;background:var(--line);opacity:.6}
+.pad::before{left:50%;top:12%;bottom:12%;width:1px}.pad::after{top:50%;left:12%;right:12%;height:1px}
+.pad.held{border-color:var(--acc);box-shadow:0 0 0 4px rgba(249,115,22,.12)}
+.knob{position:absolute;left:50%;top:50%;width:22%;height:22%;margin:-11%;border-radius:50%;background:var(--acc);opacity:.35;transition:opacity .15s}
+.pad.held .knob{opacity:1}
+.padlabel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;color:var(--mute);font-size:13px;letter-spacing:.14em;text-transform:uppercase;transition:opacity .2s}
+.pad.held .padlabel{opacity:0}
+.readout{display:flex;gap:18px;font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px}
+.readout b{color:var(--fg);font-weight:600}
+@media (max-height:480px) and (orientation:landscape){.top{padding:6px 14px}.pad{width:min(70vh,420px);height:min(70vh,420px)}.bar{height:40vh}.hbar{width:40vh;height:8px}.readout{display:none}}
+/* settings */
+.sheet{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:10;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.sheet.show{display:flex}
+.sh-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.sh-head h2{margin:0;font-size:17px;flex:1}
+.tabs{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tabs button{white-space:nowrap;padding:8px 14px;border-radius:999px;font-size:14px}
+.pane{flex:1;overflow-y:auto;padding:16px;max-width:720px;width:100%;margin:0 auto}
+.pane[hidden]{display:none}
+.pane h3{margin:18px 0 8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.pane h3:first-child{margin-top:0}
+.row{display:flex;gap:10px;align-items:center;margin:8px 0}
+.row>label{flex:1}
+.note{color:var(--mute);font-size:13px;margin:6px 0 10px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;background:transparent}
+.seg button.on{background:var(--acc);color:#1b1b1b;font-weight:600}
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:1fr 1fr}
+.cell{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.cell h4{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.cell h4 span{color:var(--mute);font-weight:400;font-size:12px}
+.sl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin:6px 0}
+.sl em{font-style:normal;min-width:5.2ch;text-align:right;color:var(--fg);font-variant-numeric:tabular-nums}
+.sl span{min-width:6.5ch}
+.cell .sl{flex-wrap:wrap;row-gap:2px}.cell .sl span{flex:1}.cell .sl input{order:3;flex-basis:100%}
+.sl input{flex:1;min-width:0}
+.tr{display:flex;gap:6px;margin-top:8px}
+.tr button{flex:1;padding:8px 6px;font-size:13px}
+.front{margin:6px 0 4px;text-align:center;color:var(--mute);font-size:11px;letter-spacing:.2em}
+.dis{opacity:.45;pointer-events:none}
+.savebar{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line);align-items:center}
+.savebar .msg{flex:1;font-size:13px;color:var(--mute)}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:13px;color:var(--mute);margin-top:8px}
+.sw{width:12px;height:12px;border-radius:50%;margin-top:4px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111;border:1px solid var(--line);padding:9px 14px;border-radius:999px;font-size:13px;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
 </style>
 </head>
 <body>
-<h1>Rover tilt test</h1>
-<p class="sub">Tilt your phone and watch the ESP32-S3 LED change colour.</p>
-
-<div id="secWarn" class="warn hide">This page is not on HTTPS, so the phone will block its motion sensors. Open it from an https:// link.</div>
-
-<div class="card">
-  <h2>1 · Connection</h2>
-  <div class="seg" id="mode">
-    <button data-m="none" class="on">No rover</button>
-    <button data-m="ble">Bluetooth</button>
-    <button data-m="wifi">Wi-Fi</button>
+<div class="app">
+  <div class="top">
+    <div class="brand">ROVER <b>V1</b></div>
+    <div class="sp"></div>
+    <div class="chip"><span class="dot" id="dot"></span><span id="stat">Not connected</span></div>
+    <button class="gear" id="gear" aria-label="Settings">&#9881;</button>
   </div>
-  <div id="wifiBox" class="hide">
-    <label for="topic">Room name (must be the same in the ESP32 sketch)</label>
-    <input id="topic" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="warn" id="insecure" hidden>This page must be opened over https:// for Bluetooth and the tilt sensor to work.</div>
+
+  <div class="home" id="home">
+    <h1>Drive your rover</h1>
+    <p>Turn the rover on, then pick how to connect.</p>
+    <div class="btns">
+      <button class="pri" id="cBle">Connect with Bluetooth</button>
+      <button id="cWifi">Connect with Wi-Fi</button>
+    </div>
+    <small id="bleNote"></small>
   </div>
-  <p class="sub" id="modeHelp" style="margin:0 0 12px"></p>
-  <button class="btn pri" id="connect">Connect</button>
-  <div class="pill" id="status"><i></i><span>Not connected</span></div>
-</div>
 
-<div class="card">
-  <h2>2 · Sensors</h2>
-  <button class="btn pri" id="startS">Start motion sensors</button>
-  <div class="row" style="margin-top:10px"><button class="btn" id="cal" disabled>Calibrate</button><button class="btn" id="stop2" style="border-color:#7a3a3a">STOP</button></div>
-  <label for="thr">Dead zone: <b id="thrV">15</b>°</label>
-  <input id="thr" type="range" min="5" max="35" value="15">
-  <p class="sub" style="margin:10px 0 0">Hold the phone like a game controller (portrait), tap <b>Calibrate</b>, then tilt: top edge down = forward, top edge up = back, left or right edge down = left or right.</p>
-</div>
-
-<div class="card">
-  <h2>Live</h2>
-  <div class="live">
-    <div class="pad" id="pad"><div class="dead" id="dead"></div><div class="dot" id="dot"></div></div>
-    <div class="dir"><div class="sw" id="sw">STOP</div><div class="ang" id="ang">β 0°  γ 0°</div><div class="ang" id="rate">sent 0/s</div></div>
+  <div class="drive" id="drive">
+    <div class="side"><div class="bar" id="bThr"><i></i></div>SPEED</div>
+    <div class="padwrap">
+      <div class="pad" id="pad"><div class="knob" id="knob"></div><div class="padlabel" id="padLabel">Hold to drive</div></div>
+      <div class="hbar bar" id="bSt"><i></i></div>
+      <div class="readout"><span>Speed <b id="rThr">0</b>%</span><span>Steer <b id="rSt">0</b>%</span></div>
+    </div>
   </div>
 </div>
 
-<div class="card">
-  <h2>Buttons (hold to send)</h2>
-  <div class="pad4" id="pad4">
-    <button class="F" data-c="F">▲</button><button class="L" data-c="L">◀</button><button class="S" data-c="S">STOP</button><button class="R" data-c="R">▶</button><button class="B" data-c="B">▼</button>
+<!-- SETTINGS -->
+<div class="sheet" id="sheet">
+  <div class="sh-head"><h2>Settings</h2><button id="close">Done</button></div>
+  <div class="tabs" id="tabs">
+    <button data-t="conn" class="on">Connection</button>
+    <button data-t="wheels">Wheels</button>
+    <button data-t="steer">Steering</button>
+    <button data-t="drive">Driving</button>
   </div>
-  <p class="sub" style="margin:10px 0 0">Colours on the rover: forward = red, back = blue, left = green, right = yellow, stop = dim white. Purple = connected but no commands arriving (the failsafe). Orange blink = connecting.</p>
-</div>
 
-<div class="card"><h2>Log</h2><div class="log" id="log"></div></div>
+  <div class="pane" id="p-conn">
+    <h3>Connect</h3>
+    <div class="row"><button class="pri" id="sBle" style="flex:1">Bluetooth</button><button id="sWifi" style="flex:1">Wi-Fi</button><button id="sDisc">Disconnect</button></div>
+    <h3>Rover starts in</h3>
+    <div class="seg" id="modeSeg"><button data-m="ble">Bluetooth</button><button data-m="wifi">Wi-Fi</button></div>
+    <p class="note" id="modeNote">Connect to the rover first. The rover restarts when you change this.</p>
+    <button id="applyMode" disabled>Apply and restart rover</button>
+    <h3>Wi-Fi for the rover</h3>
+    <div class="grid">
+      <input type="text" id="ssid" placeholder="Wi-Fi name (2.4 GHz)" autocomplete="off" autocapitalize="off">
+      <input type="password" id="wpass" placeholder="Wi-Fi password" autocomplete="off">
+      <button id="sendWifi" disabled>Send to rover</button>
+    </div>
+    <p class="note">The password is sent to the rover only. This page never stores it. Do this over Bluetooth, then switch the mode to Wi-Fi.</p>
+    <h3>Room name (Wi-Fi link)</h3>
+    <input type="text" id="room" placeholder="read from rover when connected" autocapitalize="off">
+    <p class="note">The rover and this page must use the same room name. It is read from the rover over Bluetooth. Treat it like a password.</p>
+    <h3>Rover LED</h3>
+    <div class="legend">
+      <div class="sw" style="background:#2f7bff"></div><div>Blue pulse: waiting for Bluetooth</div>
+      <div class="sw" style="background:#f5c400"></div><div>Yellow blink: connecting to Wi-Fi</div>
+      <div class="sw" style="background:#18c8ff"></div><div>Cyan blink: Wi-Fi OK, reaching the internet broker</div>
+      <div class="sw" style="background:#ff2a2a"></div><div>Red x3 at power-on: Wi-Fi failed, Bluetooth used this time</div>
+      <div class="sw" style="background:#1f9d3a"></div><div>Dim green: connected, idle. Bright green: driving</div>
+      <div class="sw" style="background:#a000d0"></div><div>Purple pulse: connected but no commands (motors stopped)</div>
+      <div class="sw" style="background:#ff5a00"></div><div>Orange: wheel test</div>
+      <div class="sw" style="background:#fff"></div><div>White: servo test, or settings saved</div>
+    </div>
+    <p class="note">Wi-Fi details wrong? Hold the BOOT button while powering the rover on to force Bluetooth.</p>
+  </div>
+
+  <div class="pane" id="p-wheels" hidden>
+    <p class="note">Hold ▲ on each wheel. It must roll the rover <b>forward</b>. If it spins the wrong way, turn on <b>Reversed</b>. Use <b>Power</b> to match wheel speeds so the rover drives straight.</p>
+    <div class="front">FRONT</div>
+    <div class="grid g2" id="wheelGrid"></div>
+    <div class="front">BACK</div>
+    <h3>All wheels</h3>
+    <div class="sl"><span>Start power</span><input type="range" id="minDuty" min="0" max="40" step="1"><em id="minDutyV"></em></div>
+    <p class="note">The lowest power that still makes a wheel turn. Raise it if the wheels hum without moving at low speed.</p>
+  </div>
+
+  <div class="pane" id="p-steer" hidden>
+    <p class="note">Set <b>Centre</b> so the wheel points straight. Then set how far it may turn <b>left</b> and <b>right</b> (each servo on its own). Use the test buttons to see the result.</p>
+    <div class="front">FRONT</div>
+    <div class="grid g2" id="servoGrid"></div>
+    <div class="front">BACK</div>
+  </div>
+
+  <div class="pane" id="p-drive" hidden>
+    <h3>Control</h3>
+    <div class="seg" id="ctlSeg"><button data-c="tilt">Tilt</button><button data-c="stick">Touch stick</button></div>
+    <p class="note">Hold your thumb on the circle to drive. Let go and the rover stops. In Tilt mode, tilt from the way you were holding the phone when you touched down.</p>
+    <div class="sl"><span>Max speed</span><input type="range" id="maxSpd" min="20" max="100" step="5"><em id="maxSpdV"></em></div>
+    <div class="sl"><span>Tilt for full</span><input type="range" id="full" min="12" max="50" step="1"><em id="fullV"></em></div>
+    <div class="sl"><span>Dead zone</span><input type="range" id="dz" min="1" max="12" step="1"><em id="dzV"></em></div>
+    <div class="row"><label>Reverse speed direction</label><button id="invT">Off</button></div>
+    <div class="row"><label>Reverse steering direction</label><button id="invS">Off</button></div>
+    <h3>Tilt directions</h3>
+    <p class="note" id="wizText">Different phones and screen rotations report tilt differently. Run this once to teach the page which way is forward and right.</p>
+    <button id="wizBtn">Calibrate tilt directions</button>
+    <p class="note" id="sensNote"></p>
+  </div>
+
+  <div class="savebar" id="savebar">
+    <div class="msg" id="saveMsg">Changes apply to the rover live.</div>
+    <button id="defBtn">Defaults</button>
+    <button class="pri" id="saveBtn">Save to rover</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
 
 <script>
-const $=s=>document.querySelector(s);
-const DIRS={F:{n:'FORWARD',c:'#ff3b30',t:'#fff'},B:{n:'BACK',c:'#2f6bff',t:'#fff'},L:{n:'LEFT',c:'#2ecc71',t:'#102'},R:{n:'RIGHT',c:'#ffd60a',t:'#222'},S:{n:'STOP',c:'#f6f5f1',t:'#1f1f1f'}};
-const BLE_SERVICE='7a1c0001-5e4b-4b1e-9c3a-0f1d2e3a4b5c', BLE_CHAR='7a1c0002-5e4b-4b1e-9c3a-0f1d2e3a4b5c';
-const BROKER='wss://broker.emqx.io:8084/mqtt';
-const MQTT_SRC=['https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js','https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'];
-const SEND_MS=100;                      // heartbeat: one command every 100 ms, even when nothing changes
+"use strict";
+/* ---------- constants (must match rover_firmware.ino) ---------- */
+const SVC="7a1c0010-5e4b-4b1e-9c3a-0f1d2e3a4b5c", RXU="7a1c0011-5e4b-4b1e-9c3a-0f1d2e3a4b5c", TXU="7a1c0012-5e4b-4b1e-9c3a-0f1d2e3a4b5c";
+const BROKER="wss://broker.emqx.io:8084/mqtt";
+const MQTT_SRC=["https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js","https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"];
+const SEND_MS=100;
+const WHEELS=["Front left","Front right","Middle left","Middle right","Back left","Back right"];
+const WIDX=[0,3,1,4,2,5];                 // display order (row by row) -> wheel index (FL ML BL FR MR BR)
+const SERVOS=["Front left","Front right","Back left","Back right"];
+const CFG_DEF=[0,100,0,100,0,100,1,100,1,100,1,100, 0,30,30,0, 0,30,30,0, 0,30,30,0, 0,30,30,0, 12];
+const $=id=>document.getElementById(id);
 
-let mode='none', tx=null, sensorsOn=false, base={b:0,g:0}, last={b:0,g:0}, thr=15, override=null, hidden=false, sentThisSec=0, cleanup=null;
-const enc=new TextEncoder();
-function log(m){const el=$('#log');const t=new Date().toLocaleTimeString([], {hour12:false});el.textContent=(`${t}  ${m}\n`+el.textContent).split('\n').slice(0,8).join('\n');}
-function setStatus(txt,cls){const p=$('#status');p.className='pill '+(cls||'');p.querySelector('span').textContent=txt;}
+/* ---------- local page settings ---------- */
+const P={ctl:"tilt",maxSpd:70,full:25,dz:6,invT:false,invS:false,map:{tA:"beta",tS:-1,sA:"gamma",sS:1},room:"",ssid:"",mode:"ble"};
+try{Object.assign(P,JSON.parse(localStorage.getItem("rover.page")||"{}"));}catch(e){}
+const saveP=()=>{try{localStorage.setItem("rover.page",JSON.stringify(P));}catch(e){}};
 
-if(!window.isSecureContext)$('#secWarn').classList.remove('hide');
+/* ---------- state ---------- */
+let cfg=CFG_DEF.slice(), cfgKnown=false, dirty=false;
+let link=null;                // {kind,send(line,drop),close()}
+let connected=false, alive=false, lastPong=0, latency=null, romMode=null, runMode=null;
+const lineHandlers=[];
 
-/* room name for Wi-Fi mode: remembered on this phone */
-let room='rover-test-4821';
-try{room=localStorage.getItem('room')||room;}catch(e){}
-$('#topic').value=room;
-$('#topic').addEventListener('input',e=>{room=e.target.value.trim();try{localStorage.setItem('room',room);}catch(_){}});
-
-/* ---------- connection mode ---------- */
-const HELP={
-  none:'Test the phone sensors only. Nothing is sent to a rover.',
-  ble:'Direct Bluetooth to the ESP32 (sketch: rover_test_ble). Works on Android Chrome. Not on iPhone.',
-  wifi:'Through the internet (MQTT). The ESP32 and this phone both need internet. Works on Android and iPhone. Sketch: rover_test_wifi.'};
-function setMode(m){
-  disconnect();mode=m;
-  document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  $('#wifiBox').classList.toggle('hide',m!=='wifi');
-  $('#modeHelp').textContent=HELP[m];
-  $('#connect').textContent=m==='none'?'Use without a rover':'Connect';
-  setStatus(m==='none'?'Test mode (nothing is sent)':'Not connected','');
-  if(m==='none')tx={send:()=>{}};
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),2200);}
+function setStatus(){
+  const dot=$("dot"),st=$("stat");
+  if(!connected){dot.className="dot";st.textContent="Not connected";}
+  else if(!alive){dot.className="dot wait";st.textContent=(link.kind==="ble"?"Bluetooth":"Wi-Fi")+" · waiting for rover";}
+  else{dot.className="dot ok";st.textContent=(link.kind==="ble"?"Bluetooth":"Wi-Fi")+(latency!=null?" · "+latency+" ms":"");}
+  $("home").style.display=connected?"none":"flex";
+  $("drive").classList.toggle("show",connected);
+  document.querySelectorAll("#p-wheels,#p-steer").forEach(p=>p.classList.toggle("dis",!connected));
+  ["applyMode","sendWifi"].forEach(i=>$(i).disabled=!connected||!alive);
 }
-document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 
-function disconnect(){try{cleanup&&cleanup();}catch(e){}cleanup=null;tx=null;}
-function dropped(why){tx=null;setStatus(why||'Disconnected','bad');log(why||'Disconnected');}
+/* ---------- protocol ---------- */
+function onLine(l){
+  l=l.trim(); if(!l)return;
+  const p=l.split(" ");
+  if(p[0]==="PONG"){alive=true;lastPong=performance.now();const t=+p[1];if(t)latency=Math.max(1,Math.round(performance.now()-t));setStatus();}
+  else if(p[0]==="CFG"){const n=p.slice(1).map(Number);if(n.length===29&&n.every(Number.isFinite)){cfg=n;cfgKnown=true;dirty=false;renderCfg();}}
+  else if(p[0]==="INF"){runMode=p[1];romMode=p[2];if(p[3]){P.room=p[3];$("room").value=P.room;}const ss=p.slice(4,-1).join(" ").trim();if(ss){P.ssid=ss;$("ssid").value=ss;}P.mode=romMode;saveP();renderMode();}
+  else if(p[0]==="OK")toast(l.slice(3)||"OK");
+  else if(p[0]==="ERR")toast("Rover: "+l.slice(4));
+}
+function send(line,drop){ if(link&&connected)link.send(line,drop); }
+let setT=0;
+function pushCfg(){ dirty=true; $("saveMsg").textContent="Not saved on the rover yet."; clearTimeout(setT); setT=setTimeout(()=>send("SET "+cfg.join(" ")),120); }
 
-$('#connect').onclick=async()=>{
-  disconnect();
+/* ---------- Bluetooth ---------- */
+async function connectBle(){
+  if(!navigator.bluetooth){toast("This browser has no Web Bluetooth. Use Chrome on Android, or Wi-Fi.");return;}
   try{
-    if(mode==='none'){tx={send:()=>{}};setStatus('Test mode (nothing is sent)','ok');return;}
-    setStatus('Connecting…','');
-    if(mode==='ble')await connectBLE(); else await connectWifi();
-  }catch(e){dropped('Could not connect: '+(e&&e.message?e.message:e));}
-};
-
-async function connectBLE(){
-  if(!navigator.bluetooth)throw new Error('Web Bluetooth is not available here (use Chrome on Android, over HTTPS)');
-  const dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'RoverTest'}],optionalServices:[BLE_SERVICE]});
-  const srv=await dev.gatt.connect();
-  const svc=await srv.getPrimaryService(BLE_SERVICE);
-  const ch=await svc.getCharacteristic(BLE_CHAR);
-  let busy=false;
-  tx={send:c=>{if(busy)return;busy=true;ch.writeValueWithoutResponse(enc.encode(c)).catch(()=>{}).finally(()=>{busy=false;});}};
-  dev.addEventListener('gattserverdisconnected',()=>dropped('Bluetooth disconnected'));
-  cleanup=()=>{try{dev.gatt.disconnect();}catch(e){}};
-  setStatus('Connected: '+(dev.name||'rover'),'ok');log('Bluetooth connected');
+    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]},{namePrefix:"Rover"}],optionalServices:[SVC]});
+    $("stat").textContent="Connecting…";
+    const srv=await dev.gatt.connect();
+    const svc=await srv.getPrimaryService(SVC);
+    const rx=await svc.getCharacteristic(RXU), tx=await svc.getCharacteristic(TXU);
+    let buf="";
+    tx.addEventListener("characteristicvaluechanged",e=>{
+      const t=new TextDecoder().decode(e.target.value);
+      for(const c of t){ if(c==="\n"){onLine(buf);buf="";} else buf+=c; }
+    });
+    await tx.startNotifications();
+    let busy=false, q=Promise.resolve();
+    const enc=new TextEncoder();
+    const writeRaw=async b=>{ if(rx.writeValueWithoutResponse)await rx.writeValueWithoutResponse(b); else await rx.writeValue(b); };
+    link={kind:"ble",
+      send(line,drop){
+        const bytes=enc.encode(line+"\n");
+        if(drop){ if(busy)return; busy=true; q=q.then(async()=>{try{for(let i=0;i<bytes.length;i+=20)await writeRaw(bytes.slice(i,i+20));}catch(e){console.error("W "+e.message)}busy=false;}); return; }
+        q=q.then(async()=>{try{for(let i=0;i<bytes.length;i+=20){await writeRaw(bytes.slice(i,i+20));await new Promise(r=>setTimeout(r,6));}}catch(e){}});
+      },
+      close(){try{dev.gatt.disconnect();}catch(e){}}};
+    dev.addEventListener("gattserverdisconnected",()=>dropped("Bluetooth disconnected"));
+    up();
+  }catch(e){ if(e&&e.name!=="NotFoundError")toast("Bluetooth: "+(e.message||e)); setStatus(); }
 }
 
-function loadScript(srcs){
-  return new Promise((res,rej)=>{
-    if(window.mqtt)return res();
-    let i=0;const next=()=>{if(i>=srcs.length)return rej(new Error('could not load the MQTT library (no internet?)'));
-      const s=document.createElement('script');s.src=srcs[i++];s.onload=()=>res();s.onerror=()=>{s.remove();next();};document.head.appendChild(s);};next();});
-}
+/* ---------- Wi-Fi (MQTT over WebSocket) ---------- */
+function loadMqtt(){return new Promise((res,rej)=>{
+  if(window.mqtt)return res();
+  let i=0;(function next(){ if(i>=MQTT_SRC.length)return rej(new Error("could not load the MQTT library"));
+    const s=document.createElement("script");s.src=MQTT_SRC[i++];s.onload=()=>res();s.onerror=next;document.head.appendChild(s);})();});}
 async function connectWifi(){
-  if(!room||room.length<6)throw new Error('use a room name of at least 6 characters');
-  await loadScript(MQTT_SRC);
-  const topic=`rovertest/${room}/cmd`;
-  const cl=mqtt.connect(BROKER,{reconnectPeriod:2000,connectTimeout:8000,clean:true});
-  cl.on('connect',()=>{tx={send:c=>cl.publish(topic,c,{qos:0})};setStatus('Connected via Wi-Fi (room: '+room+')','ok');log('MQTT connected');});
-  cl.on('reconnect',()=>{tx=null;setStatus('Reconnecting…','bad');});
-  cl.on('close',()=>{tx=null;});
-  cl.on('error',e=>log('MQTT error: '+(e.message||e)));
-  cleanup=()=>{try{cl.end(true);}catch(e){}};
+  const room=($("room").value||P.room||"").trim();
+  if(!/^[A-Za-z0-9-]{6,40}$/.test(room)){openSettings("conn");toast("Enter the room name first (shown after connecting over Bluetooth).");return;}
+  P.room=room;saveP();
+  try{ $("stat").textContent="Connecting…"; await loadMqtt();
+    const cl=mqtt.connect(BROKER,{reconnectPeriod:2000,connectTimeout:8000,clean:true});
+    const cmd="fzrover/"+room+"/cmd", evt="fzrover/"+room+"/evt";
+    let buf="";
+    cl.on("connect",()=>{cl.subscribe(evt);if(!connected){link=mk();up();}});
+    cl.on("message",(t,m)=>{ for(const l of new TextDecoder().decode(m).split("\n"))onLine(l); });
+    cl.on("offline",()=>{alive=false;setStatus();});
+    const mk=()=>({kind:"wifi",send(line){if(cl.connected)cl.publish(cmd,line,{qos:0});},close(){try{cl.end(true);}catch(e){}}});
+    link={kind:"wifi",send(){},close(){try{cl.end(true);}catch(e){}}};
+    setTimeout(()=>{ if(!connected){try{cl.end(true);}catch(e){} toast("Could not reach the broker. Check the internet.");setStatus();} },10000);
+  }catch(e){toast(e.message);setStatus();}
 }
+
+function up(){ connected=true; alive=false; latency=null; setStatus(); enableSensors();
+  send("INFO"); send("GET"); startLoops(); }
+function dropped(msg){ if(!connected&&!link)return; connected=false;alive=false;link=null;setStatus();stopLoops();releasePad(); if(msg)toast(msg); }
+function disconnect(){ try{link&&link.close();}catch(e){} dropped("Disconnected"); }
+
+/* ---------- send loop + ping ---------- */
+let loopT=0,pingT=0,cur={t:0,s:0};
+function startLoops(){ stopLoops();
+  loopT=setInterval(()=>{ if(!connected)return; send(`D ${Math.round(cur.t*100)} ${Math.round(cur.s*100)}`,true); },SEND_MS);
+  pingT=setInterval(()=>{ if(!connected)return; send("PING "+Math.round(performance.now()),true); if(alive&&performance.now()-lastPong>3500){alive=false;setStatus();} },1000);
+}
+function stopLoops(){clearInterval(loopT);clearInterval(pingT);cur={t:0,s:0};}
 
 /* ---------- sensors ---------- */
-let gotData=false;
-function onOri(e){
-  if(e.beta==null||e.gamma==null)return;
-  if(!gotData){gotData=true;base={b:e.beta,g:e.gamma};$('#cal').disabled=false;log('Sensors running (auto-calibrated)');}
-  last={b:e.beta,g:e.gamma};
-}
-$('#startS').onclick=async()=>{
+const ori={beta:0,gamma:0,ok:false}; let sensorsOn=false, base={beta:0,gamma:0};
+async function enableSensors(){
   try{
-    if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
-      const r=await DeviceOrientationEvent.requestPermission();
-      if(r!=='granted'){log('Motion permission was denied. On iPhone: Settings > Safari > Motion & Orientation Access.');return;}
+    if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){
+      const r=await DeviceOrientationEvent.requestPermission(); if(r!=="granted"){toast("Tilt permission was refused. Touch stick still works.");return;}
     }
-    if(!sensorsOn){addEventListener('deviceorientation',onOri);sensorsOn=true;}
-    $('#startS').textContent='Sensors on';
-    try{if(navigator.wakeLock)await navigator.wakeLock.request('screen');}catch(e){}     // keep the screen awake
-    setTimeout(()=>{if(!gotData)log('No sensor data yet. Needs HTTPS and a phone with a gyroscope.');},1500);
-  }catch(e){log('Sensor error: '+e.message);}
+    if(!sensorsOn){addEventListener("deviceorientation",e=>{ if(e.beta==null)return; ori.beta=e.beta;ori.gamma=e.gamma;ori.ok=true; });sensorsOn=true;}
+    try{ if(navigator.wakeLock)await navigator.wakeLock.request("screen"); }catch(e){}
+  }catch(e){}
+  setTimeout(()=>{ $("sensNote").textContent=ori.ok?"Tilt sensor: working.":"Tilt sensor: no data. Use the touch stick, or open the page over https."; },1200);
+}
+document.addEventListener("visibilitychange",()=>{ if(document.hidden){releasePad();} else if(sensorsOn&&navigator.wakeLock){navigator.wakeLock.request("screen").catch(()=>{});} });
+
+/* ---------- drive pad ---------- */
+const pad=$("pad"),knob=$("knob"); let held=null, stickStart=null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function shape(d){ const dz=P.dz, full=P.full; const a=Math.abs(d); if(a<dz)return 0; return Math.sign(d)*clamp((a-dz)/(full-dz),0,1); }
+const wrap=d=>{while(d>180)d-=360;while(d<-180)d+=360;return d;};
+function computeTilt(){
+  const raw={beta:wrap(ori.beta-base.beta),gamma:ori.gamma-base.gamma};
+  let t=shape(P.map.tS*raw[P.map.tA]), s=shape(P.map.sS*raw[P.map.sA]);
+  if(P.invT)t=-t; if(P.invS)s=-s; return [t,s];
+}
+function applyOut(t,s){
+  const k=P.maxSpd/100; cur={t:clamp(t,-1,1)*k,s:clamp(s,-1,1)};
+  $("rThr").textContent=Math.round(cur.t*100); $("rSt").textContent=Math.round(cur.s*100);
+  const bt=$("bThr").firstElementChild,bs=$("bSt").firstElementChild;
+  if(cur.t>=0){bt.style.bottom="50%";bt.style.top="auto";bt.style.height=(cur.t*50)+"%";}else{bt.style.top="50%";bt.style.bottom="auto";bt.style.height=(-cur.t*50)+"%";}
+  if(cur.s>=0){bs.style.left="50%";bs.style.right="auto";bs.style.width=(cur.s*50)+"%";}else{bs.style.right="50%";bs.style.left="auto";bs.style.width=(-cur.s*50)+"%";}
+  knob.style.transform=`translate(${cur.s*140}%,${-cur.t*140}%)`;
+}
+function frame(){ requestAnimationFrame(frame); if(held===null)return;
+  if(P.ctl==="tilt"){ const [t,s]=computeTilt(); applyOut(t,s); } }
+frame();
+pad.addEventListener("pointerdown",e=>{ if(!connected)return; e.preventDefault(); pad.setPointerCapture(e.pointerId); held=e.pointerId; pad.classList.add("held");
+  base={beta:ori.beta,gamma:ori.gamma}; const r=pad.getBoundingClientRect(); stickStart=null; if(P.ctl==="stick")stickMove(e); });
+function stickMove(e){ const r=pad.getBoundingClientRect(),R=r.width/2; const x=(e.clientX-(r.left+R))/(R*0.7), y=-(e.clientY-(r.top+R))/(R*0.7);
+  applyOut(clamp(y,-1,1),clamp(x,-1,1)); }
+pad.addEventListener("pointermove",e=>{ if(held===e.pointerId&&P.ctl==="stick")stickMove(e); });
+function releasePad(){ held=null; pad.classList.remove("held"); applyOut(0,0); }
+["pointerup","pointercancel","lostpointercapture"].forEach(n=>pad.addEventListener(n,()=>{ if(held!==null)releasePad(); }));
+addEventListener("blur",releasePad);
+/* keyboard (desktop testing) */
+const keys=new Set();
+addEventListener("keydown",e=>{ if($("sheet").classList.contains("show"))return; keys.add(e.key.toLowerCase()); kb(); });
+addEventListener("keyup",e=>{ keys.delete(e.key.toLowerCase()); kb(); });
+function kb(){ if(held!==null)return; const t=(keys.has("w")||keys.has("arrowup")?1:0)-(keys.has("s")||keys.has("arrowdown")?1:0), s=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0); applyOut(t,s); }
+
+/* ---------- settings UI ---------- */
+function openSettings(tab){ $("sheet").classList.add("show"); showTab(tab||"conn"); }
+function showTab(t){
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  ["conn","wheels","steer","drive"].forEach(n=>$("p-"+n).hidden=(n!==t));
+  $("savebar").style.display=(t==="wheels"||t==="steer")?"flex":"none";
+}
+$("gear").onclick=()=>openSettings("conn"); $("close").onclick=()=>{ $("sheet").classList.remove("show"); };
+$("tabs").onclick=e=>{ const b=e.target.closest("button"); if(b)showTab(b.dataset.t); };
+$("cBle").onclick=connectBle; $("cWifi").onclick=()=>{ enableSensors(); connectWifi(); };
+$("sBle").onclick=()=>{ if(connected)disconnect(); connectBle(); }; $("sWifi").onclick=()=>{ if(connected)disconnect(); enableSensors(); connectWifi(); };
+$("sDisc").onclick=disconnect;
+$("room").value=P.room; $("ssid").value=P.ssid||"";
+$("room").onchange=()=>{ const r=$("room").value.trim(); if(!r)return; P.room=r;saveP(); if(connected&&alive)send("ROOM "+r); };
+
+function renderMode(){ document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on",b.dataset.m===P.mode));
+  $("modeNote").textContent=connected?("Running now: "+(runMode==="wifi"?"Wi-Fi":"Bluetooth")+". Starts in: "+(romMode==="wifi"?"Wi-Fi":"Bluetooth")+"."):"Connect to the rover first. The rover restarts when you change this."; }
+$("modeSeg").onclick=e=>{ const b=e.target.closest("button"); if(!b)return; P.mode=b.dataset.m; renderMode(); };
+$("applyMode").onclick=()=>{ if(P.mode==="wifi"&&!$("ssid").value){toast("Send the Wi-Fi name and password first.");return;} send("MODE "+P.mode); toast("Rover restarting. Reconnect in a few seconds."); setTimeout(()=>dropped(),600); };
+$("sendWifi").onclick=()=>{ const s=$("ssid").value.trim(),p=$("wpass").value; if(!s){toast("Enter the Wi-Fi name.");return;} if(/\|/.test(s+p)){toast("Name and password cannot contain the | character.");return;} send("WIFI "+s+"|"+p); P.ssid=s;saveP(); $("wpass").value=""; };
+
+function slider(label,min,max,val,fmt,on){
+  const d=document.createElement("div");d.className="sl";
+  d.innerHTML=`<span>${label}</span><input type="range" min="${min}" max="${max}" step="1"><em></em>`;
+  const i=d.querySelector("input"),em=d.querySelector("em"); i.value=val; em.textContent=fmt(val);
+  i.oninput=()=>{em.textContent=fmt(+i.value);on(+i.value);}; d.set=v=>{i.value=v;em.textContent=fmt(v);}; return d;
+}
+const holdBtn=(el,down,up)=>{ let t=0; const stop=()=>{ if(!t)return; clearInterval(t);t=0;up(); };
+  el.addEventListener("pointerdown",e=>{ e.preventDefault(); el.setPointerCapture(e.pointerId); down(); t=setInterval(down,150); });
+  ["pointerup","pointercancel","lostpointercapture"].forEach(n=>el.addEventListener(n,stop)); };
+const wCells=[],sCells=[];
+function buildCards(){
+  const wg=$("wheelGrid"); wg.innerHTML="";
+  WIDX.forEach(w=>{
+    const c=document.createElement("div");c.className="cell";
+    const names=["Front left","Middle left","Back left","Front right","Middle right","Back right"];
+    c.innerHTML=`<h4>${names[w]}<span>wheel ${w+1}</span></h4>`;
+    const rev=document.createElement("button");rev.style.width="100%";
+    rev.onclick=()=>{cfg[w*2]=cfg[w*2]?0:1;renderCfg();pushCfg();};
+    const sl=slider("Power",50,100,100,v=>v+"%",v=>{cfg[w*2+1]=v;pushCfg();});
+    const tr=document.createElement("div");tr.className="tr";
+    const up=document.createElement("button"),dn=document.createElement("button");up.textContent="▲ hold";dn.textContent="▼ hold";
+    holdBtn(up,()=>send("TW "+w+" 55",true),()=>send("TW "+w+" 0"));
+    holdBtn(dn,()=>send("TW "+w+" -55",true),()=>send("TW "+w+" 0"));
+    tr.append(up,dn); c.append(rev,sl,tr); wg.append(c); wCells[w]={rev,sl};
+  });
+  const sg=$("servoGrid"); sg.innerHTML="";
+  SERVOS.forEach((n,s)=>{
+    const b=12+s*4, c=document.createElement("div");c.className="cell";
+    c.innerHTML=`<h4>${n}<span>servo ${s+1}</span></h4>`;
+    const cen=slider("Centre",-30,30,0,v=>(v>0?"+":"")+v+"°",v=>{cfg[b]=v;pushCfg();setTimeout(()=>send("TS "+s+" 0",true),150);});
+    const lf=slider("Left max",0,60,30,v=>v+"°",v=>{cfg[b+1]=v;pushCfg();setTimeout(()=>send("TS "+s+" -100",true),150);});
+    const rt=slider("Right max",0,60,30,v=>v+"°",v=>{cfg[b+2]=v;pushCfg();setTimeout(()=>send("TS "+s+" 100",true),150);});
+    const rev=document.createElement("button");rev.style.width="100%";
+    rev.onclick=()=>{cfg[b+3]=cfg[b+3]?0:1;renderCfg();pushCfg();setTimeout(()=>send("TS "+s+" 100",true),150);};
+    const tr=document.createElement("div");tr.className="tr";
+    [["◀ Left",-100],["Centre",0],["Right ▶",100]].forEach(([l,v])=>{const bt=document.createElement("button");bt.textContent=l;bt.onclick=()=>send("TS "+s+" "+v);tr.append(bt);});
+    c.append(cen,lf,rt,rev,tr); sg.append(c); sCells[s]={cen,lf,rt,rev};
+  });
+}
+function renderCfg(){
+  for(let w=0;w<6;w++){ const c=wCells[w]; if(!c)continue; c.rev.textContent=cfg[w*2]?"Reversed":"Normal direction"; c.rev.classList.toggle("on",!!cfg[w*2]); c.sl.set(cfg[w*2+1]); }
+  for(let s=0;s<4;s++){ const b=12+s*4,c=sCells[s]; if(!c)continue; c.cen.set(cfg[b]);c.lf.set(cfg[b+1]);c.rt.set(cfg[b+2]); c.rev.textContent=cfg[b+3]?"Servo reversed":"Servo normal direction"; c.rev.classList.toggle("on",!!cfg[b+3]); }
+  $("minDuty").value=cfg[28]; $("minDutyV").textContent=cfg[28]+"%";
+  $("saveMsg").textContent=dirty?"Not saved on the rover yet.":(cfgKnown?"Settings loaded from the rover.":"Changes apply to the rover live.");
+}
+$("minDuty").oninput=e=>{ cfg[28]=+e.target.value; $("minDutyV").textContent=cfg[28]+"%"; pushCfg(); };
+$("saveBtn").onclick=()=>{ if(!connected){toast("Connect to the rover first.");return;} clearTimeout(setT); send("SET "+cfg.join(" ")); send("SAVE"); dirty=false; $("saveMsg").textContent="Saved on the rover."; };
+$("defBtn").onclick=()=>{ if(!connected){toast("Connect to the rover first.");return;} if(confirm("Reset all wheel and servo settings to defaults?")){ cfg=CFG_DEF.slice(); renderCfg(); pushCfg(); } };
+
+/* driving settings */
+function renderDrive(){
+  document.querySelectorAll("#ctlSeg button").forEach(b=>b.classList.toggle("on",b.dataset.c===P.ctl));
+  $("maxSpd").value=P.maxSpd;$("maxSpdV").textContent=P.maxSpd+"%";
+  $("full").value=P.full;$("fullV").textContent=P.full+"°";
+  $("dz").value=P.dz;$("dzV").textContent=P.dz+"°";
+  $("invT").textContent=P.invT?"On":"Off";$("invT").classList.toggle("on",P.invT);
+  $("invS").textContent=P.invS?"On":"Off";$("invS").classList.toggle("on",P.invS);
+}
+$("ctlSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;P.ctl=b.dataset.c;saveP();renderDrive();};
+[["maxSpd","maxSpd"],["full","full"],["dz","dz"]].forEach(([i,k])=>$(i).oninput=e=>{P[k]=+e.target.value; if(P.dz>=P.full-2){P.dz=P.full-2;} saveP();renderDrive();});
+$("invT").onclick=()=>{P.invT=!P.invT;saveP();renderDrive();}; $("invS").onclick=()=>{P.invS=!P.invS;saveP();renderDrive();};
+/* tilt direction wizard */
+let wiz=0,wb=null,wf=null;
+$("wizBtn").onclick=async()=>{
+  await enableSensors();
+  if(!ori.ok){toast("No tilt data. Open the page over https on a phone.");return;}
+  const t=$("wizText"),b=$("wizBtn");
+  if(wiz===0){ wiz=1; t.textContent="Step 1 of 3. Hold the phone the way you will drive it, keep it still, then press Next."; b.textContent="Next"; }
+  else if(wiz===1){ wb={beta:ori.beta,gamma:ori.gamma}; wiz=2; t.textContent="Step 2 of 3. Tilt the phone FORWARD (as if to drive ahead), hold it there, then press Next."; }
+  else if(wiz===2){ wf={db:wrap(ori.beta-wb.beta),dg:ori.gamma-wb.gamma}; wiz=3; t.textContent="Step 3 of 3. Come back to the start, then tilt to the RIGHT, hold it, then press Next."; }
+  else{ const r={db:wrap(ori.beta-wb.beta),dg:ori.gamma-wb.gamma};
+    const tA=Math.abs(wf.db)>=Math.abs(wf.dg)?"beta":"gamma", sA=Math.abs(r.db)>=Math.abs(r.dg)?"beta":"gamma";
+    const tv=tA==="beta"?wf.db:wf.dg, sv=sA==="beta"?r.db:r.dg;
+    if(tA===sA||Math.abs(tv)<8||Math.abs(sv)<8){ t.textContent="That was not clear. Tilt further, keep forward and right clearly different, and try again."; }
+    else{ P.map={tA,tS:Math.sign(tv),sA,sS:Math.sign(sv)}; P.invT=false;P.invS=false; saveP();renderDrive(); t.textContent="Done. Forward and right are set."; toast("Tilt directions saved"); }
+    wiz=0;b.textContent="Calibrate tilt directions"; }
 };
-$('#cal').onclick=()=>{base={...last};log(`Calibrated at β ${last.b.toFixed(0)}° γ ${last.g.toFixed(0)}°`);};
-$('#thr').oninput=e=>{thr=+e.target.value;$('#thrV').textContent=thr;drawDead();};
-$('#stop2').onclick=()=>{override='S';setTimeout(()=>override=null,1200);log('STOP pressed');};
 
-/* tilt -> command. top edge down (beta falls) = forward; right edge down (gamma rises) = right */
-function tiltCmd(){
-  if(!sensorsOn||!gotData)return 'S';
-  const dy=last.b-base.b, dx=last.g-base.g;
-  if(Math.max(Math.abs(dx),Math.abs(dy))<thr)return 'S';
-  if(Math.abs(dy)>=Math.abs(dx))return dy<0?'F':'B';
-  return dx>0?'R':'L';
-}
-
-/* ---------- on-screen buttons (hold) ---------- */
-document.querySelectorAll('#pad4 button').forEach(b=>{
-  const on=e=>{e.preventDefault();override=b.dataset.c;b.classList.add('hold');};
-  const off=()=>{override=null;b.classList.remove('hold');};
-  b.addEventListener('pointerdown',on);
-  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off));
-});
-
-/* ---------- loop: draw + send heartbeat ---------- */
-function drawDead(){const r=Math.min(1,thr/45)*100;const d=$('#dead');d.style.width=d.style.height=r+'%';}
-let shown='';
-function frame(){
-  const dx=last.g-base.g, dy=last.b-base.b;
-  const nx=Math.max(-1,Math.min(1,dx/45)), ny=Math.max(-1,Math.min(1,dy/45));
-  $('#dot').style.left=(50+nx*38)+'%';$('#dot').style.top=(50+ny*38)+'%';
-  $('#ang').textContent=`β ${(dy>=0?'+':'')+dy.toFixed(0)}°   γ ${(dx>=0?'+':'')+dx.toFixed(0)}°`;
-  const c=override||tiltCmd();
-  if(c!==shown){shown=c;const d=DIRS[c];const sw=$('#sw');sw.style.background=d.c;sw.style.color=d.t;sw.textContent=d.n;}
-  requestAnimationFrame(frame);
-}
-setInterval(()=>{
-  if(hidden||!tx)return;
-  const c=override||tiltCmd();
-  try{tx.send(c);sentThisSec++;}catch(e){}
-},SEND_MS);
-setInterval(()=>{$('#rate').textContent=`sent ${sentThisSec}/s`;sentThisSec=0;},1000);
-
-/* if the page is hidden or the phone locks, tell the rover to stop, then stop talking.
-   The rover will also stop on its own when messages stop arriving (failsafe). */
-document.addEventListener('visibilitychange',()=>{
-  hidden=document.hidden;
-  if(hidden){try{tx&&tx.send('S');}catch(e){}}
-});
-
-setMode('none');drawDead();frame();
-log('Ready. Start the motion sensors to begin.');
+/* init */
+buildCards(); renderCfg(); renderDrive(); renderMode(); setStatus(); showTab("conn");
+if(!isSecureContext)$("insecure").hidden=false;
+$("bleNote").textContent=navigator.bluetooth?"":"This browser can't use Web Bluetooth (iPhone/Safari). Use Wi-Fi mode, or Chrome on Android.";
 </script>
 </body>
 </html>
